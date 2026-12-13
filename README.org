@@ -43,6 +43,23 @@ If you wish to use =direnv= using =envrc= package to setup =age= binary path for
   (add-hook 'agenix-pre-mode-hook #'envrc-mode)
 #+end_src
 
+** Tests
+
+Run the subprocess regression tests with:
+
+#+begin_src sh
+  emacs -Q --batch -L . -l test/agenix-process-tests.el -f ert-run-tests-batch-and-exit
+#+end_src
+
+The integration test requires =age= 1.4.0 or newer, =ssh-keygen=, and
+=nix-instantiate= in =PATH=. It creates temporary test keys and checks that
+age warnings do not enter the plaintext when opening and repeatedly saving a
+secret.
+
+#+begin_src sh
+  emacs -Q --batch -L . -l test/agenix-age-tests.el -f ert-run-tests-batch-and-exit
+#+end_src
+
 ** License
 
 Copyright (C) 2022 Tomasz Maciosowski (t4ccer)

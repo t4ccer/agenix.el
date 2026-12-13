@@ -116,10 +116,29 @@ Please close the buffer and try again" identity-path)))
 Please close the buffer and try again"))))
 
 (defun agenix--process-exit-code-and-output (program &rest args)
-  "Run PROGRAM with ARGS and return the exit code and output in a list."
-  (agenix--with-temp-buffer
-   (lambda (buf) (list (apply #'call-process program nil buf nil args)
-                       (agenix--buffer-string* buf)))))
+  "Run PROGRAM with ARGS and return the exit code and output in a list.
+On success, return only stdout and display stderr as a warning.
+On failure, include stderr in the returned output for error reporting."
+  (let ((stderr-file (make-temp-file "agenix-stderr-"))
+        (source-buffer (current-buffer)))
+    (unwind-protect
+        (with-temp-buffer
+          (let* ((stdout-buffer (current-buffer))
+                 (exit-code (with-current-buffer source-buffer
+                              (apply #'call-process program nil
+                                     (list stdout-buffer stderr-file) nil args)))
+                 (stdout (buffer-string))
+                 (stderr (with-temp-buffer
+                           (insert-file-contents stderr-file)
+                           (buffer-string))))
+            ;; Warnings must not become plaintext or corrupt Nix's JSON output.
+            (if (eq exit-code 0)
+                (progn
+                  (unless (string= stderr "")
+                    (display-warning 'agenix stderr))
+                  (list exit-code stdout))
+              (list exit-code (concat stdout stderr)))))
+      (delete-file stderr-file))))
 
 (defun agenix--process-agenix-key-files ()
   "Read AGENIX-KEY-FILES, resolve any functions, and assert that paths exist."
