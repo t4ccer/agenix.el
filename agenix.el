@@ -248,7 +248,7 @@ If UNENCRYPTED-BUFFER is unset or nil, use the current buffer."
                            decrypted-text nil
                            agenix-age-program
                            nil
-                           buf
+                           (list buf nil)
                            t
                            age-flags)
                     (agenix--buffer-string* buf))))))
